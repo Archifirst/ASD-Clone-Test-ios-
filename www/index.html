@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ASD 프로토타입</title>
+  <style>
+    :root {
+      --bg: #0f1114;
+      --card: #181b20;
+      --border: #2a2f37;
+      --text: #eceef0;
+      --muted: #8b949e;
+      --accent: #d9a404;
+      --accent-bg: rgba(217, 164, 4, 0.16);
+      --eco: #58b947;
+      --normal: #d9a404;
+      --sport: #e04f4f;
+      --blue: #58a6ff;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+    .container { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; }
+    .header { display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-size: 1.1rem; margin: 0; letter-spacing: -0.3px; }
+    .badge { font-size: 0.72rem; padding: 4px 10px; border-radius: 20px; background: var(--card); border: 1px solid var(--border); color: var(--muted); }
+
+    /* 기본 계기판 */
+    .cluster {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      transition: all 0.25s ease;
+    }
+    .cluster-top { display: flex; justify-content: space-around; align-items: center; margin-bottom: 14px; }
+    .speed-box .val { font-size: 3.5rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .speed-box .unit { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .gear-box {
+      width: 70px; height: 70px; border-radius: 14px;
+      background: #101215; border: 2px solid var(--accent);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+    }
+    .gear-box .label { font-size: 0.65rem; color: var(--muted); }
+    .gear-box .val { font-size: 2.1rem; font-weight: 800; color: var(--accent); line-height: 1.1; }
+
+    .rpm-header { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+    .rpm-bar-bg { width: 100%; height: 14px; background: #0d0f12; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); position: relative; }
+    .rpm-bar-fill { height: 100%; width: 10%; background: linear-gradient(90deg, #5cb85c 0%, #e09f3e 65%, #e04f4f 100%); }
+
+    .g-meter { margin-top: 10px; font-size: 0.75rem; color: var(--muted); display: flex; justify-content: flex-start; }
+
+    /* OBD-II 전용 프리미엄 미니멀·스포티 UI/UX */
+    .cluster.obd-premium {
+      background: radial-gradient(120% 100% at 50% 0%, #1e232b 0%, #111418 75%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      padding: 22px 20px 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .cluster.obd-premium::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 18%; right: 18%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.9;
+    }
+    .cluster.obd-premium .gear-box {
+      display: none !important;
+    }
+    .cluster.obd-premium .cluster-top {
+      justify-content: center;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .cluster.obd-premium .speed-box .val {
+      font-size: 4.5rem;
+      font-weight: 900;
+      letter-spacing: -2px;
+      color: #ffffff;
+      text-shadow: 0 0 24px var(--accent-bg);
+    }
+    .cluster.obd-premium .speed-box .unit {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-top: 6px;
+    }
+    .cluster.obd-premium .rpm-header {
+      align-items: flex-end;
+      margin-bottom: 8px;
+    }
+    .cluster.obd-premium #activeBrandLabel {
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .cluster.obd-premium #rpmDisplay {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: #f4f6f8;
+      letter-spacing: -0.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .cluster.obd-premium .rpm-bar-bg {
+      height: 16px;
+      border-radius: 4px;
+      background: #090b0d;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .cluster.obd-premium .rpm-bar-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 14px,
+        rgba(9, 11, 13, 0.75) 14px,
+        rgba(9, 11, 13, 0.75) 16px
+      );
+      pointer-events: none;
+    }
+    .cluster.obd-premium .g-meter {
+      display: none;
+    }
+
+    /* 시동 버튼 */
+    .btn-main {
+      width: 100%; height: 54px; padding: 0 15px; border: none; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; font-weight: 700; cursor: pointer;
+      background: var(--accent); color: #fff;
+    }
+    .btn-main.running { background: #262b33; color: var(--accent); border: 1px solid var(--accent); }
+
+    /* 접이식 카드 */
+    .card {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .card.collapsed {
+      height: 54px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+    }
+    .card-title {
+      width: 100%;
+      font-size: 0.84rem; font-weight: 700; color: var(--muted);
+      margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .card.collapsed .card-title { margin-bottom: 0; }
+    .card.collapsed .card-body { display: none; }
+    .title-left { display: flex; align-items: center; gap: 6px; }
+    .chevron {
+      display: inline-block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+    }
+    .card.collapsed .chevron { transform: rotate(-90deg); }
+
+    /* 세그먼트 버튼 */
+    .seg-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .seg-btn {
+      padding: 9px 6px; border-radius: 9px; border: 1px solid var(--border);
+      background: #121518; color: var(--muted); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .seg-btn.active-src { border-color: var(--blue); color: var(--blue); background: rgba(88,166,255,0.12); }
+    .seg-btn.active-eco { border-color: var(--eco); color: var(--eco); background: rgba(88,185,71,0.14); }
+    .seg-btn.active-normal { border-color: var(--normal); color: var(--normal); background: rgba(217,164,4,0.15); }
+    .seg-btn.active-sport { border-color: var(--sport); color: var(--sport); background: rgba(224,79,79,0.15); }
+
+    /* 브랜드 사운드 선택 (10종 스크롤 최적화) */
+    .brand-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; max-height: 240px; overflow-y: auto; padding-right: 2px; }
+    .brand-btn {
+      padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: #121518; color: var(--text); text-align: left; cursor: pointer;
+    }
+    .brand-btn .b-name { font-size: 0.84rem; font-weight: 700; display: block; }
+    .brand-btn .b-sub { font-size: 0.68rem; color: var(--muted); }
+    .brand-btn.active { border-color: var(--accent); background: var(--accent-bg); }
+
+    /* 서브 패널 */
+    .sub-panel { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 26px; }
+    .pedal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+    .pedal-btn {
+      padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: #23272e; color: var(--text); font-weight: 700; font-size: 0.88rem;
+    }
+    .pedal-btn:active { background: var(--accent); }
+
+    .btn-small {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #262b33; color: var(--text); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+
+    /* 변속 단수 & 최고속도 */
+    .top-controls { display: flex; align-items: center; gap: 6px; }
+    .max-spd-box {
+      display: flex; align-items: center; gap: 4px;
+      background: #121518; border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px;
+      font-size: 0.76rem; color: var(--muted);
+    }
+    .max-spd-box input {
+      width: 48px; background: transparent; border: none; color: var(--text);
+      text-align: right; font-size: 0.84rem; font-weight: 700; outline: none;
+    }
+    select {
+      background: #121518; color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 6px; font-size: 0.8rem; font-weight: 600;
+    }
+    .map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .map-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #121515; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .map-item label { font-size: 0.82rem; color: var(--muted); }
+    .map-item input {
+      width: 64px; background: #181b20; border: 1px solid var(--border);
+      color: var(--text); border-radius: 6px; padding: 4px 6px; text-align: right; font-size: 0.9rem; font-weight: 600;
+    }
+    .status-text { font-size: 0.74rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>ASD 프로토타입</h1>
+      <span class="badge" id="statusBadge">테스트 모드</span>
+    </div>
+
+    <!-- 계기판 -->
+    <div class="cluster" id="clusterBox">
+      <div class="cluster-top">
+        <div class="speed-box">
+          <div class="val" id="speedDisplay">0</div>
+          <div class="unit" id="speedUnitLabel">km/h (MAX 200)</div>
+        </div>
+        <div class="gear-box" id="gearBox">
+          <span class="label">GEAR</span>
+          <span class="val" id="gearDisplay">1</span>
+        </div>
+      </div>
+      <div class="rpm-header">
+        <span id="activeBrandLabel">람보르기니 V10</span>
+        <span id="rpmDisplay">900 RPM</span>
+      </div>
+      <div class="rpm-bar-bg">
+        <div class="rpm-bar-fill" id="rpmBar"></div>
+      </div>
+      <div class="g-meter">
+        <span id="gForceLabel">G-센서: 0.00 G</span>
+      </div>
+    </div>
+
+    <!-- 시동 버튼 -->
+    <button class="btn-main" id="engineBtn">엔진 시동 걸기 (사운드 ON)</button>
+
+    <!-- 브랜드별 엔진 사운드 선택 -->
+    <div class="card" id="brandCard">
+      <div class="card-title" onclick="toggleCard('brandCard')">
+        <div class="title-left">
+          <span class="chevron">▼</span>
+          <span>브랜드별 엔진 사운드 (10종)</span>
+        </div>
+        <span id="volLabel">볼륨 65%</span>
+      </div>
+      <div class="card-body">
+        <div class="brand-grid" id="brandGrid"></div>
+        <div style="margin-top: 10px;">
+          <input type="range" id="volSlider" min="0" max="100" value="65" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 속도/데이터 입력 방식 선택 -->
+    <div class="card" id="sourceCard">
+      <div class="card-title" onclick="toggleCard('sourceCard')">
+        <div class="title-left">
+          <span class="chevron">▼</span>
+          <span>주행 데이터 입력 방식</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="seg-3">
+          <button class="seg-btn active-src" id="srcSimBtn">가상 주행</button>
+          <button class="seg-btn" id="srcGpsBtn">GPS+가속도</button>
+          <button class="seg-btn" id="srcObdBtn">OBD-II (BT)</button>
+        </div>
+
+        <!-- 가상 주행 패널 -->
+        <div class="sub-panel" id="simPanel">
+          <input type="range" id="simSlider" min="0" max="200" value="0" step="1" />
+          <div class="pedal-row">
+            <button class="pedal-btn" id="brakeBtn">브레이크 (감속)</button>
+            <button class="pedal-btn" id="accelBtn">악셀 밟기 (가속)</button>
+          </div>
+        </div>
+
+        <!-- GPS + 가속도 센서 패널 -->
+        <div class="sub-panel" id="gpsPanel" style="display:none;">
+          <div class="btn-row">
+            <span class="status-text" id="gpsInfo">거치대 고정 후 영점을 맞춰주세요</span>
+            <button class="btn-small" id="calGBtn">센서 영점 조절</button>
+          </div>
+        </div>
+
+        <!-- OBD-II 블루투스 패널 -->
+        <div class="sub-panel" id="obdPanel" style="display:none;">
+          <div class="btn-row">
+            <span class="status-text" id="obdInfo">BLE OBD-II 동글 미연결</span>
+            <button class="btn-small" id="obdConnectBtn">OBD-II 연결</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 범용 변속 단수, 최고속도 및 커스텀 변속 맵 -->
+    <div class="card" id="shiftCard">
+      <div class="card-title" onclick="toggleCard('shiftCard')">
+        <div class="title-left">
+          <span class="chevron">▼</span>
+          <span id="shiftCardTitle">변속 설정</span>
+        </div>
+        <div class="top-controls" onclick="event.stopPropagation()">
+          <div class="max-spd-box" id="maxSpdBox">
+            <span>최고</span>
+            <input type="number" id="maxSpeedInput" min="100" max="400" step="10" value="200" />
+            <span>km/h</span>
+          </div>
+          <select id="gearCountSelect">
+            <option value="4">4단</option>
+            <option value="5">5단</option>
+            <option value="6" selected>6단</option>
+            <option value="7">7단</option>
+            <option value="8">8단</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="seg-3" style="margin-bottom: 10px;">
+          <button class="seg-btn" id="modeEcoBtn">에코 (ECO)</button>
+          <button class="seg-btn active-normal" id="modeNormalBtn">노멀 (NORMAL)</button>
+          <button class="seg-btn" id="modeSportBtn">스포츠 (SPORT)</button>
+        </div>
+
+        <div class="map-grid" id="mapGrid"></div>
+
+        <div class="btn-row" id="mapSaveRow" style="margin-top: 10px;">
+          <span class="status-text" id="saveToast">* 다운시프트 자동 보정(-6km/h)</span>
+          <button class="btn-small" id="saveMapBtn">설정 저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 카드 접기/펼치기
+    function toggleCard(cardId) {
+      const el = document.getElementById(cardId);
+      if (el) el.classList.toggle('collapsed');
+    }
+
+    // ==========================================
+    // 1. 브랜드별 엔진 사운드 프리셋 (10종 - 실차 질감 튜닝)
+    // ==========================================
+    const ENGINE_PROFILES = {
+      lambo: {
+        name: '람보르기니', sub: 'V10 자연흡기 고회전',
+        idleRpm: 950, maxRpm: 8500,
+        wave1: 'sawtooth', wave2: 'triangle', waveSub: 'sine',
+        ratio1: 1.66, ratio2: 2.5, ratioSub: 0.83,
+        detune1: -5, detune2: 7, pulseMult: 2.5, pulseDepth: 0.16,
+        resFreq: 195, resGain: 7.5, airGain: 0.08,
+        distort: 22, filterBase: 240, filterPeak: 2850, filterQ: 2.2,
+        shiftType: 'pop'
+      },
+      ferrari: {
+        name: '페라리', sub: 'V8 플랫플레인 초고회전',
+        idleRpm: 1000, maxRpm: 9000,
+        wave1: 'sawtooth', wave2: 'sawtooth', waveSub: 'sine',
+        ratio1: 2.0, ratio2: 3.0, ratioSub: 1.0,
+        detune1: -4, detune2: 6, pulseMult: 2.0, pulseDepth: 0.14,
+        resFreq: 230, resGain: 6.5, airGain: 0.09,
+        distort: 24, filterBase: 275, filterPeak: 3250, filterQ: 2.5,
+        shiftType: 'pop'
+      },
+      porsche: {
+        name: '포르쉐', sub: '수평대향 6기통 (Flat-6)',
+        idleRpm: 850, maxRpm: 8200,
+        wave1: 'sawtooth', wave2: 'triangle', waveSub: 'triangle',
+        ratio1: 1.5, ratio2: 2.25, ratioSub: 0.75,
+        detune1: -6, detune2: 5, pulseMult: 1.5, pulseDepth: 0.18,
+        resFreq: 175, resGain: 8.0, airGain: 0.07,
+        distort: 18, filterBase: 205, filterPeak: 2350, filterQ: 1.9,
+        shiftType: 'pop'
+      },
+      bmwm: {
+        name: 'BMW M 시리즈', sub: '직렬 6기통 트윈터보 + 팝콘',
+        idleRpm: 800, maxRpm: 7200,
+        wave1: 'sawtooth', wave2: 'triangle', waveSub: 'sine',
+        ratio1: 1.5, ratio2: 2.0, ratioSub: 0.5,
+        detune1: -5, detune2: 6, pulseMult: 1.5, pulseDepth: 0.17,
+        resFreq: 155, resGain: 8.5, airGain: 0.09,
+        distort: 20, filterBase: 180, filterPeak: 2150, filterQ: 2.0,
+        shiftType: 'pop'
+      },
+      maserati: {
+        name: '마세라티', sub: 'V8 중후한 그르렁거림',
+        idleRpm: 780, maxRpm: 7500,
+        wave1: 'sawtooth', wave2: 'triangle', waveSub: 'triangle',
+        ratio1: 1.25, ratio2: 1.88, ratioSub: 0.62,
+        detune1: -7, detune2: 8, pulseMult: 2.0, pulseDepth: 0.21,
+        resFreq: 145, resGain: 9.0, airGain: 0.07,
+        distort: 22, filterBase: 165, filterPeak: 2050, filterQ: 2.2,
+        shiftType: 'pop'
+      },
+      amg: {
+        name: 'AMG / 머슬', sub: 'V8 묵직한 중저음 배기',
+        idleRpm: 700, maxRpm: 6800,
+        wave1: 'sawtooth', wave2: 'triangle', waveSub: 'sine',
+        ratio1: 1.0, ratio2: 1.33, ratioSub: 0.5,
+        detune1: -8, detune2: 7, pulseMult: 2.0, pulseDepth: 0.24,
+        resFreq: 115, resGain: 10.0, airGain: 0.06,
+        distort: 21, filterBase: 130, filterPeak: 1480, filterQ: 1.6,
+        shiftType: 'pop'
+      },
+      aston: {
+        name: '애스턴마틴', sub: 'V12 웅장하고 매끄러운 배기',
+        idleRpm: 820, maxRpm: 7800,
+        wave1: 'sawtooth', wave2: 'sine', waveSub: 'triangle',
+        ratio1: 2.0, ratio2: 2.66, ratioSub: 1.0,
+        detune1: -4, detune2: 4, pulseMult: 3.0, pulseDepth: 0.11,
+        resFreq: 185, resGain: 7.0, airGain: 0.07,
+        distort: 15, filterBase: 215, filterPeak: 2650, filterQ: 1.8,
+        shiftType: 'pop'
+      },
+      audirs: {
+        name: '아우디 RS', sub: '직렬 5기통 특유의 리듬감',
+        idleRpm: 840, maxRpm: 7400,
+        wave1: 'sawtooth', wave2: 'triangle', waveSub: 'sine',
+        ratio1: 1.25, ratio2: 2.5, ratioSub: 0.625,
+        detune1: -6, detune2: 7, pulseMult: 1.25, pulseDepth: 0.22,
+        resFreq: 165, resGain: 8.5, airGain: 0.08,
+        distort: 19, filterBase: 190, filterPeak: 2250, filterQ: 2.1,
+        shiftType: 'pop'
+      },
+      mclaren: {
+        name: '맥라렌', sub: 'V8 트윈터보 날카로운 가속',
+        idleRpm: 900, maxRpm: 8500,
+        wave1: 'sawtooth', wave2: 'triangle', waveSub: 'sine',
+        ratio1: 1.75, ratio2: 2.62, ratioSub: 0.87,
+        detune1: -5, detune2: 6, pulseMult: 2.0, pulseDepth: 0.15,
+        resFreq: 190, resGain: 7.5, airGain: 0.11,
+        distort: 21, filterBase: 220, filterPeak: 2800, filterQ: 2.3,
+        shiftType: 'bov'
+      },
+      jdm: {
+        name: 'JDM 터보', sub: '직렬 6기통 + 블로우오프',
+        idleRpm: 850, maxRpm: 7600,
+        wave1: 'sawtooth', wave2: 'triangle', waveSub: 'sine',
+        ratio1: 1.5, ratio2: 2.0, ratioSub: 0.75,
+        detune1: -4, detune2: 5, pulseMult: 1.5, pulseDepth: 0.15,
+        resFreq: 160, resGain: 8.0, airGain: 0.12,
+        distort: 16, filterBase: 185, filterPeak: 2150, filterQ: 1.9,
+        shiftType: 'bov'
+      }
+    };
+
+    // 기본 단수별 변속 맵 생성 (최고 속도에 비례)
+    function createDefaultMaps(gears, topSpeed = 200) {
+      const eco = [], normal = [], sport = [];
+      for (let i = 1; i < gears; i++) {
+        const ratio = i / gears;
+        eco.push(Math.round(16 + Math.pow(ratio, 1.35) * (topSpeed * 0.55)));
+        normal.push(Math.round(20 + Math.pow(ratio, 1.35) * (topSpeed * 0.68)));
+        sport.push(Math.round(26 + Math.pow(ratio, 1.3) * (topSpeed * 0.82)));
+      }
+      return { eco, normal, sport };
+    }
+
+    // 저장된 설정 불러오기
+    let savedConfig = JSON.parse(localStorage.getItem('asd_universal_cfg_v3')) || {
+      brand: 'lambo',
+      gearCount: 6,
+      maxSpeed: 200,
+      maps: createDefaultMaps(6, 200)
+    };
+    if (!savedConfig.maxSpeed) savedConfig.maxSpeed = 200;
+    if (!savedConfig.maps.sport) savedConfig.maps.sport = createDefaultMaps(savedConfig.gearCount, savedConfig.maxSpeed).sport;
+
+    let currentBrand = savedConfig.brand;
+    let gearCount = savedConfig.gearCount;
+    let maxSpeed = savedConfig.maxSpeed;
+    let shiftMaps = savedConfig.maps;
+    let driveMode = 'normal'; // 'eco' | 'normal' | 'sport'
+    let inputSource = 'sim';  // 'sim' | 'gps' | 'obd'
+
+    // 주행 및 스무딩 상태 변수
+    let rawGpsSpeed = 0;
+    let predictedSpeed = 0;
+    let smoothSpeed = 0;
+    let speedVelocity = 0;
+    let currentGear = 1;
+    let currentRpm = 900;
+    let obdRpm = 0;
+    let obdSpeed = 0;
+    let obdLoad = 0.2;
+    let smoothObdRpm = 0;
+    let prevObdRpm = 0;
+    let prevObdLoad = 0.2;
+    let lastObdPopTime = 0;
+    let nextRandomPopDelay = 700;
+    let lastFrameTime = performance.now();
+
+    // 가속도 센서 (G-센서)
+    let rawG = 0;
+    let gOffset = 0;
+    let smoothG = 0;
+    let accelHeld = false, brakeHeld = false;
+
+    // 오디오 및 백그라운드 유지 변수
+    let isEngineRunning = false;
+    let audioCtx = null;
+    let osc1, osc2, oscSub, pulseLfo, pulseGain, resFilter, filter, airGain, masterGain, shaper;
+    let userVolume = 0.65;
+    let shiftDipUntil = 0;
+    let wakeLock = null;
+    let silentAudioEl = null;
+    let gpsWatchId = null;
+
+    // OBD-II BLE 상태
+    let obdConnected = false;
+    let obdDeviceId = null;
+    let obdServiceUuid = null;
+    let obdWriteChar = null;
+    let obdNotifyChar = null;
+    let obdPollTimer = null;
+
+    // DOM 참조
+    const clusterBox = document.getElementById('clusterBox');
+    const speedDisplay = document.getElementById('speedDisplay');
+    const speedUnitLabel = document.getElementById('speedUnitLabel');
+    const gearDisplay = document.getElementById('gearDisplay');
+    const rpmDisplay = document.getElementById('rpmDisplay');
+    const rpmBar = document.getElementById('rpmBar');
+    const statusBadge = document.getElementById('statusBadge');
+    const activeBrandLabel = document.getElementById('activeBrandLabel');
+    const gForceLabel = document.getElementById('gForceLabel');
+    const engineBtn = document.getElementById('engineBtn');
+    const simSlider = document.getElementById('simSlider');
+    const maxSpeedInput = document.getElementById('maxSpeedInput');
+    const gearCountSelect = document.getElementById('gearCountSelect');
+    const mapGrid = document.getElementById('mapGrid');
+
+    // ==========================================
+    // 2. UI 초기화 (모드 테마 색상, 브랜드, 최고속도 & 변속 맵)
+    // ==========================================
+    function applyModeTheme() {
+      const root = document.documentElement.style;
+      if (driveMode === 'eco') {
+        root.setProperty('--accent', '#58b947');
+        root.setProperty('--accent-bg', 'rgba(88, 185, 71, 0.16)');
+      } else if (driveMode === 'normal') {
+        root.setProperty('--accent', '#d9a404');
+        root.setProperty('--accent-bg', 'rgba(217, 164, 4, 0.16)');
+      } else {
+        root.setProperty('--accent', '#e04f4f');
+        root.setProperty('--accent-bg', 'rgba(224, 79, 79, 0.16)');
+      }
+    }
+
+    function applyMaxSpeedUI() {
+      maxSpeedInput.value = maxSpeed;
+      if (inputSource === 'obd') {
+        speedUnitLabel.textContent = 'KM/H';
+      } else {
+        speedUnitLabel.textContent = `km/h (MAX ${maxSpeed})`;
+      }
+      simSlider.max = maxSpeed;
+      if (rawGpsSpeed > maxSpeed) {
+        rawGpsSpeed = maxSpeed;
+        simSlider.value = maxSpeed;
+      }
+    }
+
+    function renderBrands() {
+      const grid = document.getElementById('brandGrid');
+      grid.innerHTML = '';
+      Object.entries(ENGINE_PROFILES).forEach(([key, p]) => {
+        const btn = document.createElement('button');
+        btn.className = 'brand-btn' + (key === currentBrand ? ' active' : '');
+        btn.innerHTML = `<span class="b-name">${p.name}</span><span class="b-sub">${p.sub}</span>`;
+        btn.onclick = () => {
+          currentBrand = key;
+          applyEngineProfile();
+          saveConfig();
+          renderBrands();
+        };
+        grid.appendChild(btn);
+      });
+      activeBrandLabel.textContent = `${ENGINE_PROFILES[currentBrand].name} (${ENGINE_PROFILES[currentBrand].sub})`;
+    }
+
+    function renderShiftMap() {
+      gearCountSelect.value = gearCount;
+      applyMaxSpeedUI();
+      applyModeTheme();
+      mapGrid.innerHTML = '';
+      const arr = shiftMaps[driveMode];
+      for (let i = 0; i < gearCount - 1; i++) {
+        const div = document.createElement('div');
+        div.className = 'map-item';
+        div.innerHTML = `<label>${i + 1} → ${i + 2}단</label><input type="number" id="shift_${i}" min="5" max="${maxSpeed - 5}" value="${arr[i] || 30}">`;
+        mapGrid.appendChild(div);
+      }
+      document.getElementById('modeEcoBtn').className = 'seg-btn' + (driveMode === 'eco' ? ' active-eco' : '');
+      document.getElementById('modeNormalBtn').className = 'seg-btn' + (driveMode === 'normal' ? ' active-normal' : '');
+      document.getElementById('modeSportBtn').className = 'seg-btn' + (driveMode === 'sport' ? ' active-sport' : '');
+    }
+
+    function saveConfig() {
+      localStorage.setItem('asd_universal_cfg_v3', JSON.stringify({
+        brand: currentBrand,
+        gearCount: gearCount,
+        maxSpeed: maxSpeed,
+        maps: shiftMaps
+      }));
+    }
+
+    maxSpeedInput.onchange = () => {
+      maxSpeed = Math.min(400, Math.max(100, Number(maxSpeedInput.value) || 200));
+      applyMaxSpeedUI();
+      saveConfig();
+    };
+
+    gearCountSelect.onchange = (e) => {
+      gearCount = Number(e.target.value);
+      shiftMaps = createDefaultMaps(gearCount, maxSpeed);
+      currentGear = 1;
+      saveConfig();
+      renderShiftMap();
+    };
+
+    document.getElementById('modeEcoBtn').onclick = () => { driveMode = 'eco'; renderShiftMap(); };
+    document.getElementById('modeNormalBtn').onclick = () => { driveMode = 'normal'; renderShiftMap(); };
+    document.getElementById('modeSportBtn').onclick = () => { driveMode = 'sport'; renderShiftMap(); };
+
+    document.getElementById('saveMapBtn').onclick = () => {
+      maxSpeed = Math.min(400, Math.max(100, Number(maxSpeedInput.value) || 200));
+      const vals = [];
+      for (let i = 0; i < gearCount - 1; i++) {
+        vals.push(Math.min(maxSpeed - 5, Math.max(5, Number(document.getElementById('shift_' + i).value) || 20)));
+      }
+      vals.sort((a, b) => a - b);
+      shiftMaps[driveMode] = vals;
+      saveConfig();
+      renderShiftMap();
+      const toast = document.getElementById('saveToast');
+      toast.textContent = '최고속도·변속 맵 저장 완료!';
+      setTimeout(() => toast.textContent = '* 다운시프트 자동 보정(-6km/h)', 1800);
+    };
+
+    // ==========================================
+    // 3. 입력 모드 전환 (가상 / GPS+G / OBD-II)
+    // ==========================================
+    function setInputSource(src) {
+      inputSource = src;
+      stopGps();
+      const isObd = src === 'obd';
+
+      document.getElementById('simPanel').style.display = src === 'sim' ? 'block' : 'none';
+      document.getElementById('gpsPanel').style.display = src === 'gps' ? 'block' : 'none';
+      document.getElementById('obdPanel').style.display = isObd ? 'block' : 'none';
+
+      // OBD-II 모드 UI 최적화: 기어박스 숨김, 프리미엄 계기판 적용, 모드 설정 제목 변경, 단수/최고속도/맵 숨김
+      clusterBox.classList.toggle('obd-premium', isObd);
+      document.getElementById('shiftCardTitle').textContent = isObd ? '모드 설정' : '변속 설정';
+      document.getElementById('gearCountSelect').style.display = isObd ? 'none' : 'inline-block';
+      document.getElementById('maxSpdBox').style.display = isObd ? 'none' : 'flex';
+      document.getElementById('mapGrid').style.display = isObd ? 'none' : 'grid';
+      document.getElementById('mapSaveRow').style.display = isObd ? 'none' : 'flex';
+      applyMaxSpeedUI();
+
+      document.getElementById('srcSimBtn').className = 'seg-btn' + (src === 'sim' ? ' active-src' : '');
+      document.getElementById('srcGpsBtn').className = 'seg-btn' + (src === 'gps' ? ' active-src' : '');
+      document.getElementById('srcObdBtn').className = 'seg-btn' + (isObd ? ' active-src' : '');
+
+      if (src === 'sim') statusBadge.textContent = '테스트 모드';
+      if (src === 'gps') { statusBadge.textContent = 'GPS+G 센서'; startGps(); }
+      if (isObd) { statusBadge.textContent = obdConnected ? 'OBD-II 연결됨' : 'OBD-II 대기'; }
+    }
+
+    document.getElementById('srcSimBtn').onclick = () => setInputSource('sim');
+    document.getElementById('srcGpsBtn').onclick = () => setInputSource('gps');
+    document.getElementById('srcObdBtn').onclick = () => setInputSource('obd');
+
+    function startGps() {
+      if (!navigator.geolocation) {
+        document.getElementById('gpsInfo').textContent = 'GPS 미지원 기기';
+        return;
+      }
+      document.getElementById('gpsInfo').textContent = 'GPS 신호 수신 중...';
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (pos.coords.speed !== null && pos.coords.speed >= 0) {
+            const kmh = pos.coords.speed * 3.6;
+            rawGpsSpeed = kmh < 2 ? 0 : Math.min(maxSpeed, kmh);
+            document.getElementById('gpsInfo').textContent = `GPS 수신 중 (오차 ±${Math.round(pos.coords.accuracy)}m)`;
+          }
+        },
+        () => { document.getElementById('gpsInfo').textContent = '위치 권한을 허용해 주세요'; },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      );
+    }
+
+    function stopGps() {
+      if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+    }
+
+    window.addEventListener('devicemotion', (e) => {
+      const acc = e.acceleration && e.acceleration.z !== null ? e.acceleration : e.accelerationIncludingGravity;
+      if (!acc) return;
+      rawG = (acc.z || acc.y || 0) / 9.81;
+    });
+
+    document.getElementById('calGBtn').onclick = () => {
+      gOffset = rawG;
+      document.getElementById('gpsInfo').textContent = '센서 영점 조절 완료!';
+    };
+
+    // ==========================================
+    // 4. OBD-II BLE 블루투스 연동 (UUID 자동 탐색 + 고속 응답 최적화)
+    // ==========================================
+    let obdUseWriteWithoutResp = false;
+    let obdBuffer = '';
+
+    function strToHex(str) {
+      return Array.from(str)
+        .map(c => c.charCodeAt(0).toString(16).padStart(2, '0'))
+        .join(' ');
+    }
+
+    function hexToStr(val) {
+      if (!val) return '';
+      if (typeof val === 'string') {
+        const bytes = val.trim().split(/\s+/).filter(Boolean);
+        return bytes.map(b => String.fromCharCode(parseInt(b, 16))).join('');
+      }
+      if (val.buffer) return new TextDecoder().decode(val);
+      return '';
+    }
+
+    function parseObdResponse(chunk) {
+      obdBuffer += chunk;
+      if (!obdBuffer.includes('>') && !obdBuffer.includes('\r')) return;
+
+      const clean = obdBuffer.replace(/\s+/g, '').toUpperCase();
+      const rpmMatch = clean.match(/410C([0-9A-F]{4})/);
+      if (rpmMatch) {
+        const a = parseInt(rpmMatch[1].slice(0, 2), 16);
+        const b = parseInt(rpmMatch[1].slice(2, 4), 16);
+        obdRpm = ((a * 256) + b) / 4;
+      }
+      const spdMatch = clean.match(/410D([0-9A-F]{2})/);
+      if (spdMatch) obdSpeed = parseInt(spdMatch[1], 16);
+      const loadMatch = clean.match(/4104([0-9A-F]{2})/);
+      if (loadMatch) obdLoad = parseInt(loadMatch[1], 16) / 255;
+
+      if (obdBuffer.includes('>')) obdBuffer = '';
+    }
+
+    document.getElementById('obdConnectBtn').onclick = async () => {
+      const obdInfo = document.getElementById('obdInfo');
+      const Ble = window.Capacitor?.Plugins?.BluetoothLe;
+      if (!Ble) {
+        obdInfo.textContent = 'APK 설치 후 안드로이드 기기에서 사용 가능';
+        return;
+      }
+
+      try {
+        obdInfo.textContent = 'BLE 초기화 및 장치 검색 중...';
+        await Ble.initialize();
+
+        const device = await Ble.requestDevice({});
+        obdDeviceId = device.deviceId;
+        obdInfo.textContent = `${device.name || 'OBD-II'} 연결 중...`;
+
+        await Ble.connect({ deviceId: obdDeviceId });
+        obdInfo.textContent = '통신 채널(UUID) 자동 탐색 중...';
+
+        const { services } = await Ble.getServices({ deviceId: obdDeviceId });
+
+        let foundSrv = null, foundWrite = null, foundNotify = null;
+        for (const srv of services) {
+          const u = srv.uuid.toLowerCase();
+          if (u.startsWith('00001800') || u.startsWith('00001801') || u.startsWith('0000180a')) continue;
+
+          const chars = srv.characteristics || [];
+          const wChar = chars.find(c => c.properties?.write || c.properties?.writeWithoutResponse);
+          const nChar = chars.find(c => c.properties?.notify || c.properties?.indicate);
+
+          if (wChar && nChar) {
+            foundSrv = srv.uuid;
+            foundWrite = wChar.uuid;
+            foundNotify = nChar.uuid;
+            obdUseWriteWithoutResp = !wChar.properties?.write && !!wChar.properties?.writeWithoutResponse;
+            break;
+          }
+        }
+
+        if (!foundSrv) throw new Error('쓰기/수신 가능한 OBD 채널 없음');
+
+        obdServiceUuid = foundSrv;
+        obdWriteChar = foundWrite;
+        obdNotifyChar = foundNotify;
+
+        const eventKey = `notification|${obdDeviceId}|${obdServiceUuid}|${obdNotifyChar}`;
+        await Ble.addListener(eventKey, (res) => {
+          parseObdResponse(hexToStr(res.value));
+        });
+        await Ble.startNotifications({
+          deviceId: obdDeviceId,
+          service: obdServiceUuid,
+          characteristic: obdNotifyChar
+        });
+
+        const sendCmd = (cmd) => {
+          const payload = {
+            deviceId: obdDeviceId,
+            service: obdServiceUuid,
+            characteristic: obdWriteChar,
+            value: strToHex(cmd + '\r')
+          };
+          return obdUseWriteWithoutResp ? Ble.writeWithoutResponse(payload) : Ble.write(payload);
+        };
+
+        await sendCmd('ATZ');
+        await new Promise(r => setTimeout(r, 400));
+        await sendCmd('ATE0');
+        await new Promise(r => setTimeout(r, 120));
+        await sendCmd('ATS0');
+        await new Promise(r => setTimeout(r, 120));
+        await sendCmd('ATSP0');
+
+        obdConnected = true;
+        obdInfo.textContent = `연결됨: ${device.name || 'OBD-II'}`;
+        statusBadge.textContent = 'OBD-II 연결됨';
+
+        let step = 0;
+        const pids = ['010C1', '010D1', '01041'];
+        if (obdPollTimer) clearInterval(obdPollTimer);
+        obdPollTimer = setInterval(() => {
+          if (!obdConnected) return;
+          sendCmd(pids[step % pids.length]).catch(() => {});
+          step++;
+        }, 55);
+      } catch (err) {
+        obdInfo.textContent = `연결 실패: ${err?.message || err}`;
+      }
+    };
+
+    // ==========================================
+    // 5. 백그라운드 실행 유지
+    // ==========================================
+    function startBackgroundKeepAlive() {
+      if (!silentAudioEl) {
+        silentAudioEl = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+        silentAudioEl.loop = true;
+        silentAudioEl.volume = 0.01;
+      }
+      silentAudioEl.play().catch(() => {});
+
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'ASD 엔진 사운드 작동 중',
+          artist: ENGINE_PROFILES[currentBrand].name
+        });
+        navigator.mediaSession.playbackState = 'playing';
+      }
+    }
+
+    function stopBackgroundKeepAlive() {
+      if (silentAudioEl) silentAudioEl.pause();
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
+    }
+
+    // ==========================================
+    // 6. Web Audio 엔진 합성기 (실차 질감 튜닝 + 오버런 팝콘)
+    // ==========================================
+    function makeDistortionCurve(amount) {
+      const n = 44100, curve = new Float32Array(n);
+      const k = amount * 0.6;
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / n - 1;
+        // 부드러운 비대칭 포화 곡선으로 금속성 파형 완화
+        const asym = x >= 0 ? x : x * 0.92;
+        curve[i] = ((3 + k) * asym * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(asym));
+      }
+      return curve;
+    }
+
+    function initAudio() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+
+      osc1 = audioCtx.createOscillator();
+      osc2 = audioCtx.createOscillator();
+      oscSub = audioCtx.createOscillator();
+
+      // 실린더 점화 맥동 LFO (실제 피스톤 연소 펄스)
+      pulseLfo = audioCtx.createOscillator();
+      pulseLfo.type = 'sine';
+      pulseGain = audioCtx.createGain();
+      pulseGain.gain.value = 0.16;
+
+      const g1 = audioCtx.createGain(); g1.gain.value = 0.42;
+      const g2 = audioCtx.createGain(); g2.gain.value = 0.26;
+      const gSub = audioCtx.createGain(); gSub.gain.value = 0.62;
+
+      shaper = audioCtx.createWaveShaper();
+
+      // 배기관 통울림 공명 EQ
+      resFilter = audioCtx.createBiquadFilter();
+      resFilter.type = 'peaking';
+      resFilter.Q.value = 2.4;
+
+      filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+
+      // 흡·배기 유체/공기 마찰 노이즈
+      const airBufSize = audioCtx.sampleRate * 2;
+      const airBuf = audioCtx.createBuffer(1, airBufSize, audioCtx.sampleRate);
+      const airData = airBuf.getChannelData(0);
+      for (let i = 0; i < airBufSize; i++) {
+        airData[i] = Math.random() * 2 - 1;
+      }
+      const airNoise = audioCtx.createBufferSource();
+      airNoise.buffer = airBuf;
+      airNoise.loop = true;
+
+      const airBp = audioCtx.createBiquadFilter();
+      airBp.type = 'bandpass';
+      airBp.frequency.value = 650;
+      airBp.Q.value = 0.9;
+
+      airGain = audioCtx.createGain();
+      airGain.gain.value = 0.03;
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.001;
+
+      osc1.connect(g1); g1.connect(shaper);
+      osc2.connect(g2); g2.connect(shaper);
+      oscSub.connect(gSub); gSub.connect(shaper);
+
+      shaper.connect(resFilter);
+      resFilter.connect(filter);
+      filter.connect(masterGain);
+
+      airNoise.connect(airBp);
+      airBp.connect(airGain);
+      airGain.connect(masterGain);
+
+      // LFO로 마스터 게인에 미세한 연소 맥동 부여
+      pulseLfo.connect(pulseGain);
+      pulseGain.connect(masterGain.gain);
+
+      masterGain.connect(audioCtx.destination);
+
+      applyEngineProfile();
+      osc1.start(); osc2.start(); oscSub.start();
+      pulseLfo.start(); airNoise.start();
+    }
+
+    function applyEngineProfile() {
+      if (!audioCtx) return;
+      const p = ENGINE_PROFILES[currentBrand];
+      osc1.type = p.wave1;
+      osc2.type = p.wave2;
+      oscSub.type = p.waveSub;
+      osc1.detune.value = p.detune1 || -5;
+      osc2.detune.value = p.detune2 || 6;
+      shaper.curve = makeDistortionCurve(p.distort);
+      resFilter.frequency.value = p.resFreq || 170;
+      resFilter.gain.value = p.resGain || 8.0;
+      filter.Q.value = p.filterQ;
+    }
+
+    function triggerSinglePop(startTime, intensity, pitchHz) {
+      const thumpOsc = audioCtx.createOscillator();
+      const thumpGain = audioCtx.createGain();
+      thumpOsc.type = 'triangle';
+      thumpOsc.frequency.setValueAtTime(pitchHz, startTime);
+      thumpOsc.frequency.exponentialRampToValueAtTime(42, startTime + 0.075);
+      thumpGain.gain.setValueAtTime(intensity * 0.75, startTime);
+      thumpGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.085);
+      thumpOsc.connect(thumpGain);
+      thumpGain.connect(audioCtx.destination);
+      thumpOsc.start(startTime);
+      thumpOsc.stop(startTime + 0.09);
+
+      const dur = 0.095;
+      const bufSize = Math.floor(audioCtx.sampleRate * dur);
+      const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.22));
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(pitchHz * 2.2, startTime);
+      bp.frequency.exponentialRampToValueAtTime(160, startTime + dur);
+      bp.Q.value = 1.6;
+
+      const nGain = audioCtx.createGain();
+      nGain.gain.setValueAtTime(intensity * 0.9, startTime);
+      nGain.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(audioCtx.destination);
+      noise.start(startTime);
+    }
+
+    function playShiftEffect(isUpshift) {
+      if (!audioCtx || !isEngineRunning) return;
+      const p = ENGINE_PROFILES[currentBrand];
+      const now = audioCtx.currentTime;
+      const isEco = driveMode === 'eco';
+      const isSport = driveMode === 'sport';
+      const modeScale = isEco ? 0.55 : (isSport ? 1.15 : 0.85);
+
+      if (p.shiftType === 'bov') {
+        const dur = isSport ? 0.30 : 0.23;
+        const bufSize = Math.floor(audioCtx.sampleRate * dur);
+        const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          const t = i / audioCtx.sampleRate;
+          const env = Math.pow(1 - i / bufSize, 1.45);
+          const flutter = 0.65 + 0.35 * Math.sin(2 * Math.PI * 26 * t);
+          data[i] = (Math.random() * 2 - 1) * env * flutter;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(isUpshift ? 3100 : 2300, now);
+        bp.frequency.exponentialRampToValueAtTime(1150, now + dur);
+        bp.Q.value = 4.2;
+
+        const bovGain = audioCtx.createGain();
+        bovGain.gain.setValueAtTime(0.001, now);
+        bovGain.gain.linearRampToValueAtTime(Math.min(1, userVolume * modeScale * 0.85), now + 0.015);
+        bovGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        noise.connect(bp);
+        bp.connect(bovGain);
+        bovGain.connect(audioCtx.destination);
+        noise.start(now);
+
+        if (isUpshift) shiftDipUntil = performance.now() + 75;
+      } else {
+        const baseInt = Math.min(1, userVolume * modeScale);
+        if (isUpshift) {
+          triggerSinglePop(now, baseInt, 155);
+          if (isSport) {
+            triggerSinglePop(now + 0.065, baseInt * 0.65, 190);
+          }
+          shiftDipUntil = performance.now() + (isSport ? 65 : 85);
+        } else {
+          const count = isSport ? 3 : (isEco ? 1 : 2);
+          let offset = 0;
+          for (let i = 0; i < count; i++) {
+            const jitter = 0.055 + Math.random() * 0.045;
+            triggerSinglePop(now + offset, baseInt * (0.72 - i * 0.14), 175 + Math.random() * 45);
+            offset += jitter;
+          }
+        }
+      }
+    }
+
+    // OBD-II 모드 전용: 악셀 오프 / 감속 시 실제 오버런처럼 무작위 팝콘 발생
+    function triggerObdRandomPop() {
+      if (!audioCtx || !isEngineRunning) return;
+      const p = ENGINE_PROFILES[currentBrand];
+      const now = audioCtx.currentTime;
+      const isEco = driveMode === 'eco';
+      const isSport = driveMode === 'sport';
+
+      if (p.shiftType === 'bov') {
+        playShiftEffect(false);
+        return;
+      }
+
+      const modeScale = isEco ? 0.45 : (isSport ? 1.15 : 0.82);
+      const baseInt = Math.min(1, userVolume * modeScale * (0.75 + Math.random() * 0.35));
+      const popCount = isEco
+        ? 1
+        : (isSport ? (1 + Math.floor(Math.random() * 4)) : (1 + Math.floor(Math.random() * 2)));
+
+      let offset = 0;
+      for (let i = 0; i < popCount; i++) {
+        const randPitch = 145 + Math.random() * 75;
+        const decay = 1 - i * 0.13;
+        triggerSinglePop(now + offset, Math.max(0.15, baseInt * decay), randPitch);
+        offset += 0.045 + Math.random() * 0.085;
+      }
+    }
+
+    engineBtn.onclick = async () => {
+      if (!isEngineRunning) {
+        if (!audioCtx) initAudio();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        isEngineRunning = true;
+        engineBtn.textContent = '엔진 시동 끄기 (사운드 OFF)';
+        engineBtn.classList.add('running');
+        startBackgroundKeepAlive();
+        try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+      } else {
+        isEngineRunning = false;
+        if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.05);
+        engineBtn.textContent = '엔진 시동 걸기 (사운드 ON)';
+        engineBtn.classList.remove('running');
+        stopBackgroundKeepAlive();
+        if (wakeLock) { wakeLock.release(); wakeLock = null; }
+      }
+    };
+
+    simSlider.oninput = (e) => { rawGpsSpeed = Number(e.target.value); };
+    document.getElementById('volSlider').oninput = (e) => {
+      userVolume = Number(e.target.value) / 100;
+      document.getElementById('volLabel').textContent = `볼륨 ${e.target.value}%`;
+    };
+
+    const bindHold = (id, setter) => {
+      const btn = document.getElementById(id);
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); setter(true); });
+      btn.addEventListener('touchend', () => setter(false));
+      btn.addEventListener('mousedown', () => setter(true));
+      btn.addEventListener('mouseup', () => setter(false));
+      btn.addEventListener('mouseleave', () => setter(false));
+    };
+    bindHold('accelBtn', v => accelHeld = v);
+    bindHold('brakeBtn', v => brakeHeld = v);
+
+    // ==========================================
+    // 7. 메인 루프 (스무딩 + OBD-II 무작위 오버런 팝콘 및 모드별 사운드)
+    // ==========================================
+    function updatePhysics(dt) {
+      const p = ENGINE_PROFILES[currentBrand];
+      const nowMs = performance.now();
+
+      const calibratedG = rawG - gOffset;
+      smoothG += (calibratedG - smoothG) * 0.15;
+
+      if (inputSource === 'sim') {
+        if (accelHeld) { rawGpsSpeed = Math.min(maxSpeed, rawGpsSpeed + 48 * dt); simSlider.value = Math.round(rawGpsSpeed); }
+        if (brakeHeld) { rawGpsSpeed = Math.max(0, rawGpsSpeed - 78 * dt); simSlider.value = Math.round(rawGpsSpeed); }
+        smoothSpeed += (rawGpsSpeed - smoothSpeed) * Math.min(1, dt * 8);
+      } else if (inputSource === 'gps') {
+        const accelKmhPerSec = Math.abs(smoothG) > 0.04 ? (smoothG * 9.81 * 3.6) : 0;
+        predictedSpeed = Math.max(0, Math.min(maxSpeed, predictedSpeed + accelKmhPerSec * dt));
+        const gpsBlend = Math.min(1, dt * 2.2);
+        predictedSpeed += (rawGpsSpeed - predictedSpeed) * gpsBlend;
+        const diff = predictedSpeed - smoothSpeed;
+        speedVelocity += (diff * 14 - speedVelocity * 6.5) * dt;
+        smoothSpeed = Math.max(0, Math.min(maxSpeed, smoothSpeed + speedVelocity * dt));
+      } else if (inputSource === 'obd') {
+        smoothSpeed += (obdSpeed - smoothSpeed) * Math.min(1, dt * 10);
+      }
+
+      if (smoothSpeed < 0.4 && rawGpsSpeed === 0) smoothSpeed = 0;
+
+      let targetRpm = p.idleRpm;
+      let throttleFactor = 0.35;
+
+      if (inputSource === 'obd' && obdConnected) {
+        smoothObdRpm += (obdRpm - smoothObdRpm) * Math.min(1, dt * 12);
+
+        const rpmDivisor = driveMode === 'eco' ? 5400 : (driveMode === 'sport' ? 3100 : 4100);
+        const loadMult = driveMode === 'eco' ? 0.85 : (driveMode === 'sport' ? 1.45 : 1.15);
+        const baseThrottle = driveMode === 'eco' ? 0.22 : (driveMode === 'sport' ? 0.52 : 0.36);
+
+        const scaledRpm = p.idleRpm + (Math.max(0, smoothObdRpm - 700) / rpmDivisor) * (p.maxRpm - p.idleRpm);
+        targetRpm = Math.min(p.maxRpm, Math.max(p.idleRpm, scaledRpm));
+        throttleFactor = Math.min(1, Math.max(baseThrottle, obdLoad * loadMult));
+
+        // OBD-II 오버런 / 감속 시 실제 팝콘처럼 무작위 트리거
+        const rpmDropRate = (prevObdRpm - smoothObdRpm) / Math.max(0.01, dt);
+        const loadDropped = prevObdLoad > 0.48 && obdLoad < 0.34;
+        const isOverrunZone = smoothObdRpm > 1450 && (rpmDropRate > 240 || loadDropped);
+
+        if (isOverrunZone && nowMs - lastObdPopTime >= nextRandomPopDelay) {
+          const chance = driveMode === 'eco' ? 0.25 : (driveMode === 'sport' ? 0.82 : 0.55);
+          if (Math.random() < chance) {
+            triggerObdRandomPop();
+          }
+          lastObdPopTime = nowMs;
+          nextRandomPopDelay = driveMode === 'sport'
+            ? (350 + Math.random() * 650)
+            : (650 + Math.random() * 1100);
+        }
+
+        prevObdRpm = smoothObdRpm;
+        prevObdLoad = obdLoad;
+      } else {
+        const map = shiftMaps[driveMode];
+        const HYSTERESIS = 6;
+        const gShiftDelay = (inputSource === 'gps' && smoothG > 0.15) ? Math.min(15, smoothG * 35) : 0;
+        const prevGear = currentGear;
+
+        while (currentGear < gearCount && smoothSpeed >= (map[currentGear - 1] + gShiftDelay)) {
+          currentGear++;
+        }
+        while (currentGear > 1 && smoothSpeed < (map[currentGear - 2] - HYSTERESIS)) {
+          currentGear--;
+        }
+
+        if (currentGear > prevGear) playShiftEffect(true);
+        else if (currentGear < prevGear && smoothSpeed > 15) playShiftEffect(false);
+
+        const minSpd = currentGear === 1 ? 0 : Math.max(0, map[currentGear - 2] - HYSTERESIS);
+        const maxSpd = currentGear === gearCount
+          ? Math.max(maxSpeed, (map[gearCount - 2] || 80) + 25)
+          : (map[currentGear - 1] + gShiftDelay);
+        const ratio = Math.min(1, Math.max(0, (smoothSpeed - minSpd) / Math.max(1, maxSpd - minSpd)));
+
+        if (smoothSpeed < 1.2) {
+          targetRpm = p.idleRpm + Math.sin(nowMs * 0.015) * 28;
+        } else {
+          const baseRpm = currentGear === 1 ? p.idleRpm + 300 : p.maxRpm * (driveMode === 'sport' ? 0.44 : 0.36);
+          const peakRatio = driveMode === 'eco' ? 0.72 : (driveMode === 'sport' ? 1.0 : 0.90);
+          targetRpm = baseRpm + ratio * (p.maxRpm * peakRatio - baseRpm);
+        }
+        const sportBoost = driveMode === 'sport' ? 0.18 : 0;
+        throttleFactor = Math.min(1, 0.35 + sportBoost + Math.max(0, smoothG) * 1.5 + (accelHeld ? 0.45 : 0));
+      }
+
+      currentRpm += (targetRpm - currentRpm) * Math.min(1, dt * 10);
+
+      speedDisplay.textContent = Math.round(smoothSpeed);
+      gearDisplay.textContent = currentGear;
+      rpmDisplay.textContent = `${Math.round(currentRpm)} RPM`;
+      rpmBar.style.width = `${Math.min(100, (currentRpm / p.maxRpm) * 100)}%`;
+      gForceLabel.textContent = `G-센서: ${smoothG >= 0 ? '+' : ''}${smoothG.toFixed(2)} G`;
+
+      if (isEngineRunning && audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const baseFreq = (currentRpm / 60);
+
+        osc1.frequency.setTargetAtTime(baseFreq * p.ratio1, now, 0.045);
+        osc2.frequency.setTargetAtTime(baseFreq * p.ratio2, now, 0.045);
+        oscSub.frequency.setTargetAtTime(baseFreq * p.ratioSub, now, 0.045);
+
+        // 실린더 점화 맥동 주파수 동기화
+        if (pulseLfo) {
+          pulseLfo.frequency.setTargetAtTime(baseFreq * (p.pulseMult || 2.0), now, 0.05);
+        }
+
+        const rpmNorm = Math.min(1, currentRpm / p.maxRpm);
+        const cutoff = p.filterBase + Math.pow(rpmNorm, 1.35) * (p.filterPeak - p.filterBase) * (0.65 + throttleFactor * 0.35);
+        filter.frequency.setTargetAtTime(cutoff, now, 0.05);
+
+        // 흡·배기 공기 흐름 노이즈 레벨
+        if (airGain) {
+          const airLevel = (p.airGain || 0.08) * (0.2 + rpmNorm * 0.8) * (0.5 + throttleFactor * 0.5);
+          airGain.gain.setTargetAtTime(airLevel, now, 0.05);
+        }
+
+        const isDipping = nowMs < shiftDipUntil;
+        const dynGain = 0.24 + rpmNorm * 0.45 + throttleFactor * 0.18;
+        const finalGain = isDipping ? userVolume * 0.06 : userVolume * Math.min(1, dynGain);
+        masterGain.gain.setTargetAtTime(finalGain, now, 0.03);
+
+        if (pulseGain) {
+          const pDepth = isDipping ? 0 : finalGain * (p.pulseDepth || 0.16);
+          pulseGain.gain.setTargetAtTime(pDepth, now, 0.04);
+        }
+      }
+    }
+
+    setInterval(() => {
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      updatePhysics(dt);
+    }, 33);
+
+    renderBrands();
+    renderShiftMap();
+  </script>
+</body>
+</html>
