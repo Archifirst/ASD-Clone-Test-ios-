@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>ASD 프로토타입</title>
   <style>
     :root {
@@ -21,7 +21,7 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      padding: 14px;
+      padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -714,7 +714,14 @@
     }
 
     document.getElementById('srcSimBtn').onclick = () => setInputSource('sim');
-    document.getElementById('srcGpsBtn').onclick = () => setInputSource('gps');
+    document.getElementById('srcGpsBtn').onclick = async () => {
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        try {
+          await DeviceMotionEvent.requestPermission();
+        } catch (e) {}
+      }
+      setInputSource('gps');
+    };
     document.getElementById('srcObdBtn').onclick = () => setInputSource('obd');
 
     function startGps() {
@@ -796,7 +803,7 @@
       const obdInfo = document.getElementById('obdInfo');
       const Ble = window.Capacitor?.Plugins?.BluetoothLe;
       if (!Ble) {
-        obdInfo.textContent = 'APK 설치 후 안드로이드 기기에서 사용 가능';
+        obdInfo.textContent = '앱 설치 후 실제 기기에서 사용 가능';
         return;
       }
 
@@ -888,6 +895,7 @@
     function startBackgroundKeepAlive() {
       if (!silentAudioEl) {
         silentAudioEl = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+        silentAudioEl.setAttribute('playsinline', '');
         silentAudioEl.loop = true;
         silentAudioEl.volume = 0.01;
       }
@@ -915,7 +923,6 @@
       const k = amount * 0.6;
       for (let i = 0; i < n; i++) {
         const x = (i * 2) / n - 1;
-        // 부드러운 비대칭 포화 곡선으로 금속성 파형 완화
         const asym = x >= 0 ? x : x * 0.92;
         curve[i] = ((3 + k) * asym * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(asym));
       }
@@ -930,7 +937,6 @@
       osc2 = audioCtx.createOscillator();
       oscSub = audioCtx.createOscillator();
 
-      // 실린더 점화 맥동 LFO (실제 피스톤 연소 펄스)
       pulseLfo = audioCtx.createOscillator();
       pulseLfo.type = 'sine';
       pulseGain = audioCtx.createGain();
@@ -942,7 +948,6 @@
 
       shaper = audioCtx.createWaveShaper();
 
-      // 배기관 통울림 공명 EQ
       resFilter = audioCtx.createBiquadFilter();
       resFilter.type = 'peaking';
       resFilter.Q.value = 2.4;
@@ -950,7 +955,6 @@
       filter = audioCtx.createBiquadFilter();
       filter.type = 'lowpass';
 
-      // 흡·배기 유체/공기 마찰 노이즈
       const airBufSize = audioCtx.sampleRate * 2;
       const airBuf = audioCtx.createBuffer(1, airBufSize, audioCtx.sampleRate);
       const airData = airBuf.getChannelData(0);
@@ -984,7 +988,6 @@
       airBp.connect(airGain);
       airGain.connect(masterGain);
 
-      // LFO로 마스터 게인에 미세한 연소 맥동 부여
       pulseLfo.connect(pulseGain);
       pulseGain.connect(masterGain.gain);
 
@@ -1281,7 +1284,6 @@
         osc2.frequency.setTargetAtTime(baseFreq * p.ratio2, now, 0.045);
         oscSub.frequency.setTargetAtTime(baseFreq * p.ratioSub, now, 0.045);
 
-        // 실린더 점화 맥동 주파수 동기화
         if (pulseLfo) {
           pulseLfo.frequency.setTargetAtTime(baseFreq * (p.pulseMult || 2.0), now, 0.05);
         }
@@ -1290,7 +1292,6 @@
         const cutoff = p.filterBase + Math.pow(rpmNorm, 1.35) * (p.filterPeak - p.filterBase) * (0.65 + throttleFactor * 0.35);
         filter.frequency.setTargetAtTime(cutoff, now, 0.05);
 
-        // 흡·배기 공기 흐름 노이즈 레벨
         if (airGain) {
           const airLevel = (p.airGain || 0.08) * (0.2 + rpmNorm * 0.8) * (0.5 + throttleFactor * 0.5);
           airGain.gain.setTargetAtTime(airLevel, now, 0.05);
