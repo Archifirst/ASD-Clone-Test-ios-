@@ -1,0 +1,8 @@
+{
+  "appId": "com.asd.soundengine",
+  "appName": "ASD 프로토타입",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
