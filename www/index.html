@@ -560,6 +560,7 @@
     let obdWriteChar = null;
     let obdNotifyChar = null;
     let obdPollTimer = null;
+    let webBleDevice = null;
 
     // DOM 참조
     const clusterBox = document.getElementById('clusterBox');
@@ -761,10 +762,25 @@
     };
 
     // ==========================================
-    // 4. OBD-II BLE 블루투스 연동 (UUID 자동 탐색 + 고속 응답 최적화)
+    // 4. OBD-II BLE 블루투스 연동 (Capacitor 네이티브 + Chrome/Bluefy 웹 블루투스 공용)
     // ==========================================
     let obdUseWriteWithoutResp = false;
     let obdBuffer = '';
+
+    // Chrome · Bluefy 웹 블루투스 접근 허용용 주요 BLE OBD-II 서비스 UUID 목록
+    const WEB_OBD_SERVICES = [
+      '0000fff0-0000-1000-8000-00805f9b34fb',
+      '0000ffe0-0000-1000-8000-00805f9b34fb',
+      '000018f0-0000-1000-8000-00805f9b34fb',
+      '0000ae00-0000-1000-8000-00805f9b34fb',
+      '0000abf0-0000-1000-8000-00805f9b34fb',
+      '0000ffb0-0000-1000-8000-00805f9b34fb',
+      '0000ff00-0000-1000-8000-00805f9b34fb',
+      '0000fee7-0000-1000-8000-00805f9b34fb',
+      '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+      '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+      'e7810a71-73ae-499d-8c15-faa9aef0c3f2'
+    ];
 
     function strToHex(str) {
       return Array.from(str)
@@ -801,11 +817,126 @@
       if (obdBuffer.includes('>')) obdBuffer = '';
     }
 
+    // 웹 브라우저용 Web Bluetooth (Android Chrome / iOS Bluefy)
+    async function connectObdWebBluetooth(obdInfo) {
+      if (!navigator.bluetooth) {
+        obdInfo.textContent = '웹 BLE 미지원 (안드로이드 Chrome / 아이폰 Bluefy 사용)';
+        return;
+      }
+
+      try {
+        obdInfo.textContent = '웹 BLE 장치 검색 중...';
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: WEB_OBD_SERVICES
+        });
+
+        webBleDevice = device;
+        obdInfo.textContent = `${device.name || 'OBD-II'} 연결 중...`;
+
+        device.addEventListener('gattserverdisconnected', () => {
+          obdConnected = false;
+          if (obdPollTimer) { clearInterval(obdPollTimer); obdPollTimer = null; }
+          obdInfo.textContent = 'OBD-II 연결 끊어짐';
+          if (inputSource === 'obd') statusBadge.textContent = 'OBD-II 대기';
+        });
+
+        const server = await device.gatt.connect();
+        obdInfo.textContent = '통신 채널(UUID) 자동 탐색 중...';
+
+        let services = [];
+        try {
+          services = await server.getPrimaryServices();
+        } catch (e) {
+          for (const uuid of WEB_OBD_SERVICES) {
+            try {
+              const s = await server.getPrimaryService(uuid);
+              if (s) services.push(s);
+            } catch (_) {}
+          }
+        }
+
+        let foundWrite = null, foundNotify = null;
+        for (const srv of services) {
+          const u = (srv.uuid || '').toLowerCase();
+          if (u.startsWith('00001800') || u.startsWith('00001801') || u.startsWith('0000180a')) continue;
+
+          try {
+            const chars = await srv.getCharacteristics();
+            const wChar = chars.find(c => c.properties?.write || c.properties?.writeWithoutResponse);
+            const nChar = chars.find(c => c.properties?.notify || c.properties?.indicate);
+            if (wChar && nChar) {
+              foundWrite = wChar;
+              foundNotify = nChar;
+              break;
+            }
+          } catch (_) {}
+        }
+
+        if (!foundWrite || !foundNotify) {
+          throw new Error('쓰기/수신 가능한 OBD 채널 없음');
+        }
+
+        const decoder = new TextDecoder();
+        const encoder = new TextEncoder();
+
+        foundNotify.addEventListener('characteristicvaluechanged', (ev) => {
+          const dv = ev.target.value;
+          const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+          parseObdResponse(decoder.decode(bytes));
+        });
+        await foundNotify.startNotifications();
+
+        const sendWebCmd = (cmd) => {
+          const data = encoder.encode(cmd + '\r');
+          if (foundWrite.properties?.writeWithoutResponse && typeof foundWrite.writeValueWithoutResponse === 'function') {
+            return foundWrite.writeValueWithoutResponse(data);
+          }
+          if (typeof foundWrite.writeValueWithResponse === 'function') {
+            return foundWrite.writeValueWithResponse(data);
+          }
+          return foundWrite.writeValue(data);
+        };
+
+        await sendWebCmd('ATZ');
+        await new Promise(r => setTimeout(r, 400));
+        await sendWebCmd('ATE0');
+        await new Promise(r => setTimeout(r, 120));
+        await sendWebCmd('ATS0');
+        await new Promise(r => setTimeout(r, 120));
+        await sendWebCmd('ATSP0');
+
+        obdConnected = true;
+        obdInfo.textContent = `연결됨(웹): ${device.name || 'OBD-II'}`;
+        statusBadge.textContent = 'OBD-II 연결됨';
+
+        let step = 0;
+        let obdWebBusy = false;
+        const pids = ['010C1', '010D1', '01041'];
+        if (obdPollTimer) clearInterval(obdPollTimer);
+        obdPollTimer = setInterval(async () => {
+          if (!obdConnected || obdWebBusy) return;
+          obdWebBusy = true;
+          try {
+            await sendWebCmd(pids[step % pids.length]);
+            step++;
+          } catch (_) {
+          } finally {
+            obdWebBusy = false;
+          }
+        }, 65);
+      } catch (err) {
+        obdInfo.textContent = `연결 실패: ${err?.message || err}`;
+      }
+    }
+
     document.getElementById('obdConnectBtn').onclick = async () => {
       const obdInfo = document.getElementById('obdInfo');
       const Ble = window.Capacitor?.Plugins?.BluetoothLe;
+
+      // 설치형 앱(Capacitor)이 아닌 웹 브라우저일 경우 Web Bluetooth로 자동 연결
       if (!Ble) {
-        obdInfo.textContent = '앱 설치 후 실제 기기에서 사용 가능';
+        await connectObdWebBluetooth(obdInfo);
         return;
       }
 
