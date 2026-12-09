@@ -1,13 +1,13 @@
 {
-  "name": "asd-prototype",
+  "name": "asd-prototype-ios",
   "version": "2.0.0",
-  "description": "Universal Active Sound Design (ASD) Engine Sound App",
+  "description": "Universal Active Sound Design (ASD) Engine Sound App for iOS",
   "scripts": {
     "build": "echo 'Ready'"
   },
   "dependencies": {
     "@capacitor/core": "6.1.2",
-    "@capacitor/android": "6.1.2",
+    "@capacitor/ios": "6.1.2",
     "@capacitor-community/bluetooth-le": "6.0.1"
   },
   "devDependencies": {
